@@ -1,5 +1,6 @@
 import { q } from './db.js';
 import { hub } from './hub.js';
+import { scoreFinishedOvers } from './predictions.js';
 
 const running = new Set();
 const INTERVAL = () => Number(process.env.BALL_INTERVAL_MS) || 3000;
@@ -35,6 +36,7 @@ async function tick(matchId) {
     [matchId, innings, over, b.runs, b.extra_type, b.extra_runs, b.is_wicket, b.legal]
   );
   hub.broadcast(matchId, { type: 'ball', ...out[0] });
+    await scoreFinishedOvers(matchId);
 }
 
 export function startSimulator(matchId) {

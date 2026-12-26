@@ -11,6 +11,7 @@ import { authRouter, requireAuth, requireAdmin, seedUsers } from './auth.js';
 import { scoreboard } from './scoring.js';
 import { hub } from './hub.js';
 import { startSimulator } from './simulator.js';
+import { predictionsRouter } from './predictions.js';
 
 const app = express();
 app.use(cors());
@@ -49,6 +50,7 @@ app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, wrap(async (req
   res.json({ started: startSimulator(req.params.id) });
 }));
 
+app.use('/api/matches/:id', predictionsRouter);
 // Serve the built React app from the same service (added when client exists).
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, '../../client/dist');

@@ -25,3 +25,15 @@ CREATE TABLE IF NOT EXISTS balls (
   created_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (match_id, seq)
 );
+CREATE TABLE IF NOT EXISTS predictions (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id),
+  match_id TEXT NOT NULL REFERENCES matches(id),
+  innings INT NOT NULL,
+  over INT NOT NULL,
+  bucket TEXT NOT NULL CHECK (bucket IN ('0-5','6-10','11+')),
+  points INT,
+  scored BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (user_id, match_id, innings, over)
+);
