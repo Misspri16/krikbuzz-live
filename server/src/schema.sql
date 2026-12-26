@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'fan' CHECK (role IN ('fan','admin')),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS matches (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS balls (
+  match_id TEXT NOT NULL REFERENCES matches(id),
+  seq INT NOT NULL,
+  innings INT NOT NULL,
+  over INT NOT NULL,
+  runs INT NOT NULL DEFAULT 0,
+  extra_type TEXT,
+  extra_runs INT NOT NULL DEFAULT 0,
+  is_wicket BOOLEAN NOT NULL DEFAULT false,
+  legal BOOLEAN NOT NULL DEFAULT true,
+  commentary TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  PRIMARY KEY (match_id, seq)
+);
