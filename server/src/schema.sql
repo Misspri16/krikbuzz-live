@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS predictions (
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (user_id, match_id, innings, over)
 );
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS batter TEXT;
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS bowler TEXT;
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id SERIAL PRIMARY KEY,
+  match_id TEXT NOT NULL REFERENCES matches(id),
+  user_id INT NOT NULL REFERENCES users(id),
+  name TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);

@@ -12,6 +12,8 @@ import { scoreboard } from './scoring.js';
 import { hub } from './hub.js';
 import { startSimulator } from './simulator.js';
 import { predictionsRouter } from './predictions.js';
+import { chatRouter } from './chat.js';
+import { askRouter } from './ask.js';
 
 const app = express();
 app.use(cors());
@@ -51,6 +53,9 @@ app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, wrap(async (req
 }));
 
 app.use('/api/matches/:id', predictionsRouter);
+app.use('/api/matches/:id', chatRouter);
+app.use('/api/matches/:id', askRouter);
+
 // Serve the built React app from the same service (added when client exists).
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, '../../client/dist');
@@ -85,7 +90,10 @@ wss.on('connection', async (ws, u) => {
     const { rows } = await q('SELECT * FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq', [matchId, last]);
     for (const b of rows) { ws.send(JSON.stringify({ type: 'ball', ...b })); last = b.seq; }
     // 2) then flush balls that arrived during the replay, skipping duplicates
-    for (const m of client.buf) if (m.seq > last) { ws.send(JSON.stringify(m)); last = m.seq; }
+    for (const m of client.buf) {
+      if (m.type === 'ball') { if (m.seq > last) { ws.send(JSON.stringify(m)); last = m.seq; } }
+      else ws.send(JSON.stringify(m));
+    }
     client.buf = [];
     client.ready = true; // 3) from now on, live balls go straight out
   } catch (e) {
@@ -93,6 +101,8 @@ wss.on('connection', async (ws, u) => {
     ws.close();
   }
 });
+
+process.on('unhandledRejection', (e) => console.error('unhandled', e));
 
 const port = process.env.PORT || 3000;
 (async () => {
