@@ -3,7 +3,7 @@ import { hub } from './hub.js';
 import { complete } from './llm.js';
 
 // Free-tier quota is tiny, so AI lines are rationed: about 5 a minute, with room kept for key moments.
-const BUDGET = Number(process.env.COMMENTARY_PER_MIN) || 5;
+const BUDGET = Number(process.env.COMMENTARY_PER_MIN) || (process.env.GEMINI_API_KEY ? 12 : 5);
 const used = [];
 function takeBudget(b) {
   const now = Date.now();
