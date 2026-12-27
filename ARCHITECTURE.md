@@ -47,6 +47,7 @@ The client remembers the highest `seq` it has. On reconnect it opens `/ws?matchI
 - **Ask the match** queries the database first (innings totals, batters, bowlers for the current innings) and sends only that JSON to the model. The prompt forbids anything not in the facts and gives a fixed refusal: "I do not have that data." Questions about other topics get that refusal.
 - **Commentary** is generated from a single ball's fields only, with a template fallback.
 - **Moderation** checks a keyword list first, then asks the model; if the model is unavailable the keyword result stands.
+- **No-AI fallback** (`fallback.js`): if every model is unavailable, common questions are answered by plain code from the same facts, so Ask never invents anything and keeps working.
 - **Provider layer** (`llm.js`): one function, a list of models across Groq and Gemini. A model that is rate limited or missing is skipped for a while, so a quota problem never blocks the live feed.
 
 ## What breaks first at 100,000 fans

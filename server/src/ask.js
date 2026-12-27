@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { q } from './db.js';
 import { complete } from './llm.js';
 import { limiter } from './ratelimit.js';
+import { fallbackAnswer } from './fallback.js';
 
 const allow = limiter(10, 60000);
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -44,6 +45,8 @@ askRouter.post('/ask', wrap(async (req, res) => {
     res.json({ answer: answer || 'I do not have that data.' });
   } catch (e) {
     console.error('ask error', e.message);
+    const fb = fallbackAnswer(question, facts); // grounded answer straight from the stored facts
+    if (fb) return res.json({ answer: fb });
     res.status(503).json({ error: 'AI is unavailable right now' });
   }
 }));

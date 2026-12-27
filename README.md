@@ -2,7 +2,7 @@
 
 A mobile-first live cricket match centre: ball-by-ball scoreboard, realtime fan-out over WebSockets, over predictions with a leaderboard, fan chat with AI moderation, and an AI "Ask the match" grounded in stored data.
 
-**Live link:** `https://krikbuzz-live-9s7c.onrender.com`  (the always-live demo match has id `demo`)
+**Live link:** `<PASTE RENDER URL HERE>`  (the always-live demo match has id `demo`)
 
 ## Test logins
 
@@ -28,7 +28,7 @@ Anyone can also sign up on the site; new accounts are always `fan`. The admin an
 | G2 AI innings summary | Not done |
 | Bonus (push, PWA, voice) | Not done |
 
-**AI limits:** the free API tiers allow very few requests, so AI commentary is rationed (about 5 to 12 lines a minute, favouring wickets and boundaries, only while a fan is connected). Every other ball gets a template line built from the same ball data, so the feed always has text. "Ask the match" and chat moderation use a fallback chain of models; if every model is limited, Ask says the AI is unavailable and moderation falls back to a keyword check.
+**AI limits:** the free API tiers allow very few requests, so AI commentary is rationed (about 3 lines a minute and 150 a day, favouring wickets and boundaries, only while a fan is connected). Every other ball gets a template line built from the same ball data, so the feed always has text. "Ask the match" and chat moderation use a fallback chain of models; if every model is limited, Ask answers common questions (top scorer, wickets, score) directly from the same stored facts with no AI, otherwise says the AI is unavailable, and moderation falls back to a keyword check.
 
 ## Stack
 

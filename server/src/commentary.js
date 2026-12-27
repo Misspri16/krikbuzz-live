@@ -3,14 +3,21 @@ import { hub } from './hub.js';
 import { complete } from './llm.js';
 
 // Free-tier quota is tiny, so AI lines are rationed: about 5 a minute, with room kept for key moments.
-const BUDGET = Number(process.env.COMMENTARY_PER_MIN) || (process.env.GEMINI_API_KEY ? 12 : 5);
+const BUDGET = Number(process.env.COMMENTARY_PER_MIN) || 3;
+const DAILY = Number(process.env.COMMENTARY_PER_DAY) || 150;
+let day = new Date().toDateString();
+let dayCount = 0;
 const used = [];
 function takeBudget(b) {
   const now = Date.now();
+  const today = new Date().toDateString();
+  if (today !== day) { day = today; dayCount = 0; }
+  if (dayCount >= DAILY) return false;
   while (used.length && now - used[0] > 60000) used.shift();
   const key = b.is_wicket || b.runs >= 4;
   if (used.length >= (key ? BUDGET : BUDGET - 2)) return false;
   used.push(now);
+  dayCount++;
   return true;
 }
 
