@@ -2,7 +2,7 @@
 
 A mobile-first live cricket match centre: ball-by-ball scoreboard, realtime fan-out over WebSockets, over predictions with a leaderboard, fan chat with AI moderation, and an AI "Ask the match" grounded in stored data.
 
-**Live link:** `<PASTE RENDER URL HERE>`  (the always-live demo match has id `demo`)
+**Live link:** `https://krikbuzz-live-9s7c.onrender.com`  (the always-live demo match has id `demo`)
 
 ## Test logins
 
