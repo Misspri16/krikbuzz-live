@@ -2,7 +2,17 @@ import { q } from './db.js';
 import { hub } from './hub.js';
 import { complete } from './llm.js';
 
-let cooldownUntil = 0; // after an LLM rate-limit, use templates for a minute
+// Free-tier quota is tiny, so AI lines are rationed: about 5 a minute, with room kept for key moments.
+const BUDGET = Number(process.env.COMMENTARY_PER_MIN) || 5;
+const used = [];
+function takeBudget(b) {
+  const now = Date.now();
+  while (used.length && now - used[0] > 60000) used.shift();
+  const key = b.is_wicket || b.runs >= 4;
+  if (used.length >= (key ? BUDGET : BUDGET - 2)) return false;
+  used.push(now);
+  return true;
+}
 
 function template(b) {
   if (b.is_wicket) return `WICKET! ${b.bowler} removes ${b.batter}.`;
@@ -19,16 +29,14 @@ export async function commentate(matchId, b) {
   try {
     let text;
     try {
-      if (Date.now() < cooldownUntil) throw new Error('cooldown');
+      if (hub.count(matchId) === 0 || !takeBudget(b)) throw new Error('skip AI'); // protect the free-tier quota
       const facts = { over: b.over, batter: b.batter, bowler: b.bowler, runs: b.runs,
         extra: b.extra_type, extra_runs: b.extra_runs, wicket: b.is_wicket };
       text = await complete(
         'You are a cricket commentator. Write ONE lively line, max 20 words, about this delivery. Use only the data given. Never invent names, numbers or events.',
-        JSON.stringify(facts), { timeoutMs: 6000 });
+        JSON.stringify(facts), { timeoutMs: 6000, maxTokens: 400, reverse: true });
       text = text.split('\n')[0].slice(0, 200);
-    } catch (e) {
-      if (e.status === 429) cooldownUntil = Date.now() + 60000;
-    }
+    } catch { /* fall back to the template below */ }
     if (!text) text = template(b);
     await q('UPDATE balls SET commentary=$3 WHERE match_id=$1 AND seq=$2', [matchId, b.seq, text]);
     hub.broadcast(matchId, { type: 'commentary', seq: b.seq, commentary: text });

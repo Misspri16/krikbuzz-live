@@ -9,6 +9,9 @@ export const hub = {
   leave(matchId, client) {
     rooms.get(matchId)?.delete(client);
   },
+  count(matchId) {
+    return rooms.get(matchId)?.size || 0;
+  },
   broadcast(matchId, msg) {
     const text = JSON.stringify(msg);
     for (const c of rooms.get(matchId) || []) {

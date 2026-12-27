@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { api } from './api.js';
+import Predict from './Predict.jsx';
+import Chat from './Chat.jsx';
+import Ask from './Ask.jsx';
 
 const MATCH = 'demo';
 const zero = (innings) => ({ innings, runs: 0, wickets: 0, legalBalls: 0 });
@@ -9,7 +12,7 @@ function reducer(s, a) {
   switch (a.type) {
     case 'init': {
       const lastSeq = Math.max(a.score.lastSeq || 0, ...a.balls.map((b) => b.seq), 0);
-      return { score: a.score, feed: a.balls, lastSeq };
+      return { score: a.score, feed: a.balls, lastSeq, chat: a.chat };
     }
     case 'ball': {
       const b = a.ball;
@@ -17,8 +20,10 @@ function reducer(s, a) {
       let sc = b.innings === s.score.innings ? s.score : zero(b.innings); // new innings resets the score
       sc = { ...sc, runs: sc.runs + b.runs + b.extra_runs, wickets: sc.wickets + (b.is_wicket ? 1 : 0),
         legalBalls: sc.legalBalls + (b.legal ? 1 : 0) };
-      return { score: sc, feed: [...s.feed, b].slice(-60), lastSeq: b.seq };
+      return { ...s, score: sc, feed: [...s.feed, b].slice(-60), lastSeq: b.seq };
     }
+    case 'chat':
+      return s.chat.some((m) => m.id === a.message.id) ? s : { ...s, chat: [...s.chat, a.message].slice(-100) };
     case 'commentary':
       return { ...s, feed: s.feed.map((b) => (b.seq === a.seq ? { ...b, commentary: a.commentary } : b)) };
     default:
@@ -38,7 +43,8 @@ function useLiveMatch() {
       const { matches } = await api('/matches');
       const m = matches.find((x) => x.id === MATCH);
       const { balls } = await api(`/matches/${MATCH}/balls?last=30`);
-      dispatch({ type: 'init', score: m.score, balls });
+      const { messages } = await api(`/matches/${MATCH}/chat`);
+      dispatch({ type: 'init', score: m.score, balls, chat: messages });
     } catch (e) { setError(e.message); }
   }, []);
 
@@ -57,6 +63,7 @@ function useLiveMatch() {
       ws.onmessage = (e) => {
         const m = JSON.parse(e.data);
         if (m.type === 'ball') dispatch({ type: 'ball', ball: m });
+        if (m.type === 'chat') dispatch({ type: 'chat', message: m });
         if (m.type === 'commentary') dispatch({ type: 'commentary', seq: m.seq, commentary: m.commentary });
       };
       ws.onclose = () => {
@@ -69,7 +76,7 @@ function useLiveMatch() {
     return () => { closed = true; clearTimeout(timer); ws?.close(); };
   }, [ready]);
 
-  return { state, error, conn, retry: load };
+  return { state, error, conn, retry: load, dispatch };
 }
 
 const chip = (b) => (b.is_wicket ? 'W' : b.extra_type === 'wide' ? 'Wd' : b.extra_type === 'noball' ? 'Nb' : String(b.runs));
@@ -123,7 +130,8 @@ function Match({ state }) {
 }
 
 export default function Live({ user, onLogout }) {
-  const { state, error, conn, retry } = useLiveMatch();
+  const { state, error, conn, retry, dispatch } = useLiveMatch();
+  const [tab, setTab] = useState('live');
   const label = conn === 'live' ? 'LIVE' : conn === 'reconnecting' ? 'Reconnecting…' : 'Connecting…';
   return (
     <div className="app">
@@ -142,8 +150,16 @@ export default function Live({ user, onLogout }) {
           </div>
         )}
         {!error && !state && <Skeleton />}
-        {state && <Match state={state} />}
+        {state && tab === 'live' && <Match state={state} />}
+        {state && tab === 'predict' && <Predict user={user} state={state} />}
+        {state && tab === 'chat' && <Chat user={user} state={state} dispatch={dispatch} />}
+        {tab === 'ask' && <Ask />}
       </main>
+      <nav className="tabs" aria-label="Sections">
+        {[['live', 'Live'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask', 'Ask']].map(([k, l]) => (
+          <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </nav>
     </div>
   );
 }
