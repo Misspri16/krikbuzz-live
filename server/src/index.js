@@ -31,7 +31,8 @@ async function currentScore(matchId) {
     [matchId]
   );
   const innings = rows[0]?.innings ?? 1;
-  return { innings, ...scoreboard(rows) };
+  const lastSeq = rows.reduce((m, r) => Math.max(m, r.seq), 0);
+  return { innings, lastSeq, ...scoreboard(rows) };
 }
 
 app.get('/api/matches', wrap(async (_req, res) => {
@@ -41,6 +42,13 @@ app.get('/api/matches', wrap(async (_req, res) => {
 }));
 
 app.get('/api/matches/:id/balls', wrap(async (req, res) => {
+  const last = Math.min(Number(req.query.last) || 0, 200); // optional: only the newest N balls
+  if (last > 0) {
+    const { rows } = await q(
+      'SELECT * FROM (SELECT * FROM balls WHERE match_id=$1 ORDER BY seq DESC LIMIT $2) t ORDER BY seq',
+      [req.params.id, last]);
+    return res.json({ balls: rows });
+  }
   const since = Number(req.query.since) || 0;
   const { rows } = await q('SELECT * FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq', [req.params.id, since]);
   res.json({ balls: rows });
